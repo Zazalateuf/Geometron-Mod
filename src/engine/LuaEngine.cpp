@@ -4,6 +4,7 @@
 // ReSharper disable CppTooWideScopeInitStatement
 #include <Geode/Geode.hpp>
 
+#include <cmath>
 #include <filesystem>
 #include <fstream>
 #include <unordered_set>
@@ -499,6 +500,32 @@ void LuaEngine::stateDestroy() {
     }
 }
 
+// Taille de grille réellement utilisée par l'éditeur.
+// DrawGridLayer::m_gridSize n'est pas fiable quand des mods (Good Grid, Tinker...)
+// réécrivent ou pilotent la grille : on lit donc d'abord les champs d'EditorUI
+// (grille personnalisée, puis taille courante), et DrawGridLayer en dernier recours.
+static float getEditorGridSize(EditorUI* editor) {
+    auto valid = [](float v) {
+        return std::isfinite(v) && v > 0.01f && v < 10000.0f;
+    };
+
+    if (editor->m_customGridEnabled && valid(editor->m_customGridSize)) {
+        return editor->m_customGridSize;
+    }
+    if (valid(editor->m_gridSize)) {
+        return editor->m_gridSize;
+    }
+
+    auto layer = editor->m_editorLayer;
+    if (layer != nullptr && layer->m_drawGridLayer != nullptr &&
+        valid(layer->m_drawGridLayer->m_gridSize)) {
+        return layer->m_drawGridLayer->m_gridSize;
+    }
+
+    return 30.0f;
+}
+
+
 void LuaEngine::editorSetup(EditorUI* editor) {
     //log::info("begin editor setup");
     this->editor = editor;
@@ -750,7 +777,7 @@ void LuaEngine::editorSetup(EditorUI* editor) {
     });
 
     editorTable.set_function("getGridSize", [](curengine engine) {
-        return engine->editor->m_editorLayer->m_drawGridLayer->m_gridSize;
+        return getEditorGridSize(engine->editor);
     });
     // editorTable.set_function("setGridSize", [](float size, curengine engine) {
     //     engine->editor->m_editorLayer->m_drawGridLayer->m_gridSize = size;
@@ -763,7 +790,7 @@ void LuaEngine::editorSetup(EditorUI* editor) {
         auto editor = engine->editor;
 
         auto viewCenter = getEditorViewCenter(editor);
-        auto gridSize = editor->m_editorLayer->m_drawGridLayer->m_gridSize;
+        auto gridSize = getEditorGridSize(editor);
         return GPoint {
             (std::floor(viewCenter.x / gridSize) + 0.5) * gridSize,
             (std::floor(viewCenter.y / gridSize) + 0.5) * gridSize};
