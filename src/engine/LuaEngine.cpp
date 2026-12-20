@@ -779,6 +779,26 @@ void LuaEngine::editorSetup(EditorUI* editor) {
     editorTable.set_function("getGridSize", [](curengine engine) {
         return getEditorGridSize(engine->editor);
     });
+
+    // Diagnostic : toutes les valeurs de grille connues de l'éditeur.
+    editorTable.set_function("getGridInfo", [](curengine engine, sol::this_state lua) {
+        auto ui = engine->editor;
+        auto info = sol::state_view(lua).create_table();
+
+        float drawGrid = 0.0f;
+        auto layer = ui->m_editorLayer;
+        if (layer != nullptr && layer->m_drawGridLayer != nullptr) {
+            drawGrid = layer->m_drawGridLayer->m_gridSize;
+        }
+
+        info["customEnabled"] = ui->m_customGridEnabled;
+        info["customSize"] = ui->m_customGridSize;
+        info["editorSize"] = ui->m_gridSize;
+        info["drawGridSize"] = drawGrid;
+        info["used"] = getEditorGridSize(ui);
+        info["build"] = "grid-v2";
+        return info;
+    });
     // editorTable.set_function("setGridSize", [](float size, curengine engine) {
     //     engine->editor->m_editorLayer->m_drawGridLayer->m_gridSize = size;
     // });
