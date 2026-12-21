@@ -14,6 +14,7 @@
 #include "LuaModules.hpp"
 
 #include "../../external/lua/upstream/lstate.h"
+#include "../utils/GridInfo.hpp"
 #include "../utils/ScriptLoader.hpp"
 #include "../utils/Settings.hpp"
 
@@ -509,6 +510,11 @@ static float getEditorGridSize(EditorUI* editor) {
         return std::isfinite(v) && v > 0.01f && v < 10000.0f;
     };
 
+    // Grille de Good Grid / Tinker (taille X ; l'axe Y est dans getActiveGrid).
+    if (auto external = getExternalGridInfo(editor)) {
+        return external->sizeX;
+    }
+
     if (editor->m_customGridEnabled && valid(editor->m_customGridSize)) {
         return editor->m_customGridSize;
     }
@@ -796,8 +802,38 @@ void LuaEngine::editorSetup(EditorUI* editor) {
         info["editorSize"] = ui->m_gridSize;
         info["drawGridSize"] = drawGrid;
         info["used"] = getEditorGridSize(ui);
-        info["build"] = "grid-v2";
+        info["build"] = "grid-v3";
+
+        if (auto external = getExternalGridInfo(ui)) {
+            info["goodGridSizeX"] = external->sizeX;
+            info["goodGridSizeY"] = external->sizeY;
+            info["goodGridOffsetX"] = external->offsetX;
+            info["goodGridOffsetY"] = external->offsetY;
+        }
         return info;
+    });
+
+    // Grille active réellement affichée : { sizeX, sizeY, offsetX, offsetY, source }
+    // source = "goodgrid" (Tinker / Good Grid) ou "native".
+    editorTable.set_function("getActiveGrid", [](curengine engine, sol::this_state lua) {
+        auto ui = engine->editor;
+        auto grid = sol::state_view(lua).create_table();
+
+        if (auto external = getExternalGridInfo(ui)) {
+            grid["sizeX"] = external->sizeX;
+            grid["sizeY"] = external->sizeY;
+            grid["offsetX"] = external->offsetX;
+            grid["offsetY"] = external->offsetY;
+            grid["source"] = "goodgrid";
+        } else {
+            float native = getEditorGridSize(ui);
+            grid["sizeX"] = native;
+            grid["sizeY"] = native;
+            grid["offsetX"] = 0.0f;
+            grid["offsetY"] = 0.0f;
+            grid["source"] = "native";
+        }
+        return grid;
     });
     // editorTable.set_function("setGridSize", [](float size, curengine engine) {
     //     engine->editor->m_editorLayer->m_drawGridLayer->m_gridSize = size;
