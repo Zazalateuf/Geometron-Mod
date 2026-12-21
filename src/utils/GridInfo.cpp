@@ -10,8 +10,8 @@ using namespace geode::prelude;
 std::optional<ExternalGridInfo> getExternalGridInfo(EditorUI* editor) {
     // Good Grid est une dépendance facultative : on ne touche à son API
     // que s'il est réellement chargé.
-    auto mod = Loader::get()->getLoadedMod("alphalaneous.good_grid");
-    if (mod == nullptr || !mod->isEnabled()) {
+    // getLoadedMod ne renvoie que les mods réellement chargés.
+    if (Loader::get()->getLoadedMod("alphalaneous.good_grid") == nullptr) {
         return std::nullopt;
     }
 
