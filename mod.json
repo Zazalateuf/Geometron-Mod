@@ -13,10 +13,7 @@
 	"description": "Lua scripting engine for Geometry Dash",
 	"dependencies": {
 		"geode.node-ids": ">=v1.20.0",
-		"alphalaneous.good_grid": {
-			"version": ">=v2.0.0-beta.1",
-			"required": false
-		}
+		"alphalaneous.good_grid": ">=v2.0.0-beta.1"
 	},
 	"settings": {
 		"title-interface": {
